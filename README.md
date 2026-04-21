@@ -61,6 +61,7 @@ Any feature requests and pull requests are welcome!
 
 - Weather data may slightly differ from the original API due to different data sources
 - Icon mapping is simplified and groups similar weather conditions
+- I did not edit the rest of the Readm.me file, but I noticed that the GIF preview still shows the searchbar which the exercise requirements had me remove, so it is not entirely accurate anymore.
 
 ## License
 
