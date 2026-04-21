@@ -42,6 +42,26 @@ Check the current weather on any city on the planet. Switch between metric and i
 
 Any feature requests and pull requests are welcome!
 
+## Refactoring to open-meteo API
+
+### Changes made
+
+- Replaced OpenWeather API with Open-Meteo
+- Added a local configuration file (`config.json`) for the following values :
+  - The name displayed for the city
+  - The country code displayed next to it
+  - The coordinates (longitude and latitude) required to call the API
+- Added a validation step to check the configuration file
+- Removed search functionality in favor of configuration-based location
+- Implemented hourly data refresh
+- Added a data refactoring helper to match the new API structure
+- Implemented a weather code → icon mapping to preserve existing UI
+
+### Notes
+
+- Weather data may slightly differ from the original API due to different data sources
+- Icon mapping is simplified and groups similar weather conditions
+
 ## License
 
 The project is under [MIT license](https://choosealicense.com/licenses/mit/).
