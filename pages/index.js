@@ -12,25 +12,45 @@ import { ErrorScreen } from "../components/ErrorScreen";
 
 import styles from "../styles/Home.module.css";
 
+import { configIsValid } from "../services/validators";
+import { convertAPIDataToLegacyFormat } from "../services/helpers";
+
 export const App = () => {
-  const [cityInput, setCityInput] = useState("Riga");
   const [triggerFetch, setTriggerFetch] = useState(true);
   const [weatherData, setWeatherData] = useState();
   const [unitSystem, setUnitSystem] = useState("metric");
 
   useEffect(() => {
     const getData = async () => {
+      // fetch configuration file
+      const config = await fetch("/config.json").then((res) => res.json());
+      if (!configIsValid(config)) {
+        setWeatherData({ failed: true });
+        return;
+      }
+
+      // fetch data from open-meteo API
       const res = await fetch("api/data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cityInput }),
+        body: JSON.stringify({ config }),
       });
       const data = await res.json();
-      setWeatherData({ ...data });
-      setCityInput("");
+
+      // convert response to comply with previous data structure
+      const refactoredData = convertAPIDataToLegacyFormat(data, config);
+      setWeatherData({ ...refactoredData });
     };
     getData();
   }, [triggerFetch]);
+
+  // Set interval for hourly update
+  useEffect(() => {
+    setInterval(() => {
+      console.log("hourly update !");
+      setTriggerFetch(!triggerFetch);
+    }, 3600000);
+  }, []);
 
   const changeSystem = () =>
     unitSystem == "metric"
@@ -50,32 +70,13 @@ export const App = () => {
       <ContentBox>
         <Header>
           <DateAndTime weatherData={weatherData} unitSystem={unitSystem} />
-          <Search
-            placeHolder="Search a city..."
-            value={cityInput}
-            onFocus={(e) => {
-              e.target.value = "";
-              e.target.placeholder = "";
-            }}
-            onChange={(e) => setCityInput(e.target.value)}
-            onKeyDown={(e) => {
-              e.keyCode === 13 && setTriggerFetch(!triggerFetch);
-              e.target.placeholder = "Search a city...";
-            }}
-          />
         </Header>
         <MetricsBox weatherData={weatherData} unitSystem={unitSystem} />
         <UnitSwitch onClick={changeSystem} unitSystem={unitSystem} />
       </ContentBox>
     </div>
-  ) : weatherData && weatherData.message ? (
-    <ErrorScreen errorMessage="City not found, try again!">
-      <Search
-        onFocus={(e) => (e.target.value = "")}
-        onChange={(e) => setCityInput(e.target.value)}
-        onKeyDown={(e) => e.keyCode === 13 && setTriggerFetch(!triggerFetch)}
-      />
-    </ErrorScreen>
+  ) : weatherData && weatherData.failed ? (
+    <ErrorScreen errorMessage="Configuration file is not valid!"></ErrorScreen>
   ) : (
     <LoadingScreen loadingMessage="Loading data..." />
   );
